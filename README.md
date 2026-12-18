@@ -106,6 +106,28 @@ uv run --locked our-groceries-mcp \
 
 Connect an MCP client to `http://127.0.0.1:8000/mcp`. The endpoint has no HTTP authentication. Do not use `0.0.0.0` or a public host unless an authenticated trusted tunnel or reverse proxy protects every request.
 
+## Remote deployment (Render) with a secret URL
+
+Remote MCP clients such as Claude custom connectors can't send a static auth
+header. When the server binds to a public host it therefore refuses to start
+unless `MCP_PATH_SECRET` is set, and then serves MCP only at
+`https://<host>/<MCP_PATH_SECRET>/mcp`. Every other path answers 404, the
+`Host` header must match `RENDER_EXTERNAL_HOSTNAME` (set by Render) or
+`PUBLIC_HOSTNAMES`, and the access log is off so the secret isn't logged.
+Treat the full URL like a password. `/healthz` answers `ok`.
+
+On Render, create a Web Service from this repository with the **Docker**
+runtime, health check path `/healthz`, and these environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `OURGROCERIES_EMAIL` | your OurGroceries sign-in email |
+| `OURGROCERIES_PASSWORD` | your OurGroceries password |
+| `MCP_PATH_SECRET` | a random value of 32+ letters/digits (Render's **Generate** button works) |
+
+The server runs stateless, so it keeps working after a free instance sleeps
+and wakes. An expired OurGroceries session is signed in again automatically.
+
 ## Read-only smoke check
 
 From a configured source checkout, this launches the server over stdio, initializes MCP, and calls the real read-only `list_grocery_lists` tool. It prints no grocery-list contents.

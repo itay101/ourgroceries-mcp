@@ -7,6 +7,8 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
 
 from .client import GroceriesClient, GroceriesError, PyOurGroceriesClient
 
@@ -127,6 +129,10 @@ def build_server(client: GroceriesClient | None = None) -> FastMCP:
             item,
             confirm=confirm,
         )
+
+    @server.custom_route("/healthz", methods=["GET"])
+    async def healthz(_request: Request) -> PlainTextResponse:
+        return PlainTextResponse("ok")
 
     return server
 

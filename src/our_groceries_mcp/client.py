@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any, Protocol
 
+import aiohttp
 from ourgroceries import OurGroceries
 
 
@@ -72,8 +73,23 @@ class PyOurGroceriesClient:
             return await getattr(self._api, method)(*args, **kwargs)
         except GroceriesError:
             raise
+        except aiohttp.ContentTypeError:
+            # An expired session gets an HTML page instead of JSON, so the
+            # request was not applied. Sign in again and retry once.
+            await self._relogin()
         except Exception:
             raise GroceriesError("OurGroceries request failed.") from None
+        try:
+            return await getattr(self._api, method)(*args, **kwargs)
+        except Exception:
+            raise GroceriesError("OurGroceries request failed.") from None
+
+    async def _relogin(self) -> None:
+        async with self._login_lock:
+            self._authenticated = False
+            if hasattr(self._api, "_session_key"):
+                self._api._session_key = None
+        await self._ensure_authenticated()
 
     @staticmethod
     def _required(value: str, label: str) -> str:
