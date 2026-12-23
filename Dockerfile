@@ -13,6 +13,7 @@ COPY --chown=mcp:mcp pyproject.toml uv.lock ./
 USER mcp
 RUN uv sync --locked --no-dev --no-install-project
 
+COPY --chown=mcp:mcp README.md LICENSE ./
 COPY --chown=mcp:mcp src ./src
 RUN uv sync --locked --no-dev
 
