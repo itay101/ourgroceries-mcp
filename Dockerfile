@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN groupadd --system mcp && useradd --system --gid mcp --create-home mcp
+RUN groupadd --system mcp && useradd --system --gid mcp --create-home mcp && chown mcp:mcp /app
 
 COPY --chown=mcp:mcp pyproject.toml uv.lock ./
 USER mcp
